@@ -1049,7 +1049,8 @@ class Simulation:
             actors[key] = {"pose": d.qpos[root:root+7].round(6).tolist(),
                            "joints": d.qpos[q:q+robot["n"]].round(6).tolist(),
                            "speed": round(float(np.linalg.norm(d.qvel[robot["rv"]:robot["rv"]+2])), 3),
-                           "moving": self.guides[key].frame is not None}
+                           "moving": self.guides[key].frame is not None,
+                           "stairs": bool(self.guides[key].frame and self.guides[key].frame.stairs)}
         part = None if self.part is None else d.qpos[self.part_q:self.part_q+7].round(6).tolist()
         packet = {"ok": True, "scene": self.scene, "seed": self.seed, "status": self.status, "step": self.step,
                 "t": round(self.time, 3), "actors": actors, "part": part, "focus": self.focus,

@@ -189,6 +189,8 @@ export class WorkcellView {
     this.basket = new T.Group();
     dog.root.add(this.basket);
     this.jaws = makeGripper(human.root.getObjectByName('right_wrist_yaw_link'));
+    this.handShells = ['left', 'right'].map(side =>
+      human.root.getObjectByName(side+'_rubber_hand_shell'));
     this.ladderPalms = ['left', 'right'].map(side => {
       const hand = new T.Group();
       human.root.getObjectByName(side+'_wrist_yaw_link').add(hand);
@@ -409,6 +411,8 @@ export class WorkcellView {
   }
 
   apply(packet, snap = false) {
+    this.snapG1 = Boolean(packet.ladder || packet.actors.g1.stairs ||
+      this.packet?.ladder || this.packet?.actors.g1.stairs);
     this.packet = packet;
     this.go2Detection.update(packet.survey?.go2Detection);
     const station = this.layout.points[packet.focus];
@@ -461,13 +465,16 @@ export class WorkcellView {
     if (!p || !this.robots) return;
     for (const key of ['g1', 'go2']) {
       const robot = this.robots[key], state = p.actors[key], angles = this.angles[key];
-      const blend = key === 'g1' && p.ladder ? 1 : amount;
+      // Blending joints across stair contacts can sweep the soles through a tread.
+      const blend = key === 'g1' && this.snapG1 ? 1 : amount;
       move(robot.root, state.pose, blend);
       state.joints.forEach((q, i) => { angles[i] += (q-angles[i])*blend; });
       if (key === 'g1') robot.apply([0, 0, 0, 0, 0, 0, 0, 0, ...angles]);
       else robot.limbs.forEach((limb, i) => limb.apply(angles.subarray(3*i, 3*i+3)));
     }
     this.jaws[0].parent.visible = !p.ladder;
+    // The original fingers extend past the compact palms used for ladder contact.
+    for (const shell of this.handShells) if (shell) shell.visible = !p.ladder;
     for (const palm of this.ladderPalms) palm.visible = Boolean(p.ladder);
     this.jaws[0].position.y = .048-p.grip[0];
     this.jaws[1].position.y = -.048+p.grip[1];

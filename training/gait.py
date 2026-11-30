@@ -83,6 +83,7 @@ class Frame:
     pelvis_roll: float = 0.
     pelvis_twist: float = 0.
     walking: float = 0.
+    stairs: bool = False
 
 
 class Footsteps:
@@ -223,7 +224,7 @@ class Footsteps:
                         correction = np.array((pivot*(1.-math.cos(angle)), 0., pivot*math.sin(angle)))
                         current[leg] += rotation(sole_yaw[leg]) @ correction
                 yield Frame(ground, torso_yaw, current, sole_yaw.copy(), support, (drop-rise)*envelope, arm,
-                            pitches, pitch, roll, twist, envelope)
+                            pitches, pitch, roll, twist, envelope, stairs=stairs is not None)
 
 
 class LegIK:
